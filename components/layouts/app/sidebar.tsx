@@ -4,7 +4,7 @@ import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Menu, User, X } from "lucide-react"
+import { ArrowLeftRight, ChartNoAxesCombined, Menu, User, X } from "lucide-react"
 import { AppImages } from "@/assets/app_images"
 import { Text } from "@/components/reuseables/text"
 import { useProfile } from "@/lib/api/hooks"
@@ -13,14 +13,16 @@ import { cn } from "cn"
 interface NavItem {
   label: string
   href: string
-  icon: string
+  icon: string | typeof ChartNoAxesCombined
 }
 
 const navItems: NavItem[] = [
   { label: "Overview", href: "/app/overview", icon: AppImages.pie },
+  { label: "Business dashboard", href: "/app/business-dashboard", icon: ChartNoAxesCombined },
   { label: "Team", href: "/app/team", icon: AppImages.shoppingBagOpen },
   { label: "Payroll", href: "/app/payroll", icon: AppImages.payroll },
   { label: "Invoice", href: "/app/invoices", icon: AppImages.invoice },
+  { label: "Transactions", href: "/app/business-dashboard/transactions", icon: ArrowLeftRight },
   { label: "Wallet", href: "/app/wallet", icon: AppImages.wallet },
   { label: "User Profile", href: "/app/profile", icon: AppImages.profile },
 ]
@@ -92,7 +94,11 @@ function Sidebar() {
                     : "text-app-grey-light hover:bg-app-grey/20 hover:text-app-dark-purple"
                 )}
               >
-                <Image src={item.icon} alt="" width={18} height={18} />
+                {typeof item.icon === "string" ? (
+                  <Image src={item.icon} alt="" width={18} height={18} />
+                ) : (
+                  <item.icon className="size-[18px]" />
+                )}
                 {item.label}
               </Link>
             )

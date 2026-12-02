@@ -51,10 +51,10 @@ function OverviewDashboard() {
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
-        <StatCard label="Volume paid" value={isSummaryLoading ? "..." : Number(summary?.total_volume_paid ?? 0).toFixed(2)} />
-        <StatCard label="Payroll runs" value={isSummaryLoading ? "..." : String(summary?.payroll_run_count ?? 0)} />
-        <StatCard label="Team members" value={isSummaryLoading ? "..." : String(summary?.team_member_count ?? 0)} />
-        <StatCard label="Open invoices" value={isSummaryLoading ? "..." : String(summary?.open_invoice_count ?? 0)} />
+        <StatCard label="USDC paid" value={isSummaryLoading ? "..." : Number(summary?.total_usdc_paid ?? 0).toFixed(2)} />
+        <StatCard label="Payroll volume" value={isSummaryLoading ? "..." : Number(summary?.total_payroll_volume ?? 0).toFixed(2)} />
+        <StatCard label="Active recipients" value={isSummaryLoading ? "..." : String(summary?.active_recipients_count ?? 0)} />
+        <StatCard label="Open invoices" value={isSummaryLoading ? "..." : String(summary?.open_invoices_count ?? 0)} />
       </div>
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

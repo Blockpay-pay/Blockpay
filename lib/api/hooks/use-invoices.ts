@@ -3,7 +3,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiFetch } from "@/lib/api/client"
 import { queryKeys } from "@/lib/api/query-keys"
-import type { Invoice, InvoicePartialRequest, InvoiceRequest, Paginated, PayInvoiceRequest } from "@/lib/api/schemas"
+import type {
+  Invoice,
+  InvoicePartialRequest,
+  InvoicePaymentRequest,
+  InvoicePaymentsListResponse,
+  InvoiceReconcileResponse,
+  InvoiceRequest,
+  Paginated,
+  PayInvoiceRequest,
+  ReconciliationSummary,
+} from "@/lib/api/schemas"
 
 function useInvoices(page?: number) {
   return useQuery({
@@ -62,6 +72,44 @@ function useDeleteInvoice() {
   })
 }
 
+function useInvoicePayments(id: number | string, enabled = true) {
+  return useQuery({
+    queryKey: queryKeys.invoicePayments(id),
+    queryFn: () => apiFetch<InvoicePaymentsListResponse>(`invoices/${id}/payments/`),
+    enabled,
+  })
+}
+
+function useReconcileInvoice(id: number | string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: InvoicePaymentRequest) =>
+      apiFetch<InvoiceReconcileResponse>(`invoices/${id}/reconcile/`, { method: "POST", body: payload }),
+    onSuccess: (data) => {
+      queryClient.setQueryData(queryKeys.invoice(id), data.invoice)
+      queryClient.setQueryData(queryKeys.invoicePayments(id), (current: InvoicePaymentsListResponse | undefined) => {
+        if (!current) return current
+        return {
+          ...current,
+          paid_amount: data.invoice.paid_amount,
+          remaining_balance: data.invoice.remaining_balance,
+          status: data.invoice.status,
+          payments: [...current.payments, data.payment],
+        }
+      })
+      queryClient.invalidateQueries({ queryKey: ["invoices"] })
+      queryClient.invalidateQueries({ queryKey: ["invoice-reconciliation"] })
+    },
+  })
+}
+
+function useInvoiceReconciliationSummary() {
+  return useQuery({
+    queryKey: queryKeys.invoiceReconciliationSummary,
+    queryFn: () => apiFetch<ReconciliationSummary>("invoices/reconciliation-summary/"),
+  })
+}
+
 function usePayInvoice(id: number | string) {
   const queryClient = useQueryClient()
   return useMutation({
@@ -77,6 +125,9 @@ function usePayInvoice(id: number | string) {
 export {
   useInvoices,
   useInvoice,
+  useInvoicePayments,
+  useReconcileInvoice,
+  useInvoiceReconciliationSummary,
   useCreateInvoice,
   useUpdateInvoice,
   usePartialUpdateInvoice,

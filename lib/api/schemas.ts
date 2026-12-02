@@ -71,10 +71,27 @@ export interface UpdateProfileRequest {
 
 /** inferred: based on the endpoint description (volume paid, payroll counts, team members, open invoices). */
 export interface DashboardSummary {
-  total_volume_paid: string
-  payroll_run_count: number
-  team_member_count: number
-  open_invoice_count: number
+  business_name: string
+  stellar_wallet: string | null
+  total_usdc_paid: string
+  total_payroll_volume: string
+  total_invoice_collected: string
+  total_invoice_outstanding: string
+  active_recipients_count: number
+  active_schedules_count: number
+  next_upcoming_payroll_date: string | null
+  pending_payrolls_count: number
+  open_invoices_count: number
+  partial_invoices_count: number
+  paid_invoices_count: number
+  wallet_balances: Record<string, unknown> | null
+}
+
+export interface DashboardSummaryResponse {
+  success: boolean
+  summary: DashboardSummary
+  recent_payrolls: unknown[]
+  recent_transactions: unknown[]
 }
 
 // ---------------------------------------------------------------------------
@@ -124,6 +141,8 @@ export interface Invoice {
   invoice_number: string
   description: string
   amount: string
+  paid_amount: string
+  remaining_balance: string
   due_date: string | null
   status: InvoiceStatus
   transaction_hash: string | null
@@ -146,6 +165,59 @@ export type InvoicePartialRequest = Partial<InvoiceRequest>
 
 export interface PayInvoiceRequest {
   transaction_hash: string
+}
+
+export interface InvoicePayment {
+  id: number
+  invoice: number
+  invoice_number: string
+  tx_hash: string
+  amount: string
+  payer_wallet: string
+  recipient_wallet: string
+  paid_at: string
+  note: string
+  stellar_expert_url: string
+  created_at: string
+}
+
+export interface InvoicePaymentRequest {
+  invoice: number
+  tx_hash: string
+  amount: string
+  payer_wallet: string
+  recipient_wallet?: string
+  note?: string
+}
+
+export interface InvoicePaymentsListResponse {
+  success: boolean
+  invoice_id: number
+  invoice_number: string
+  amount: string
+  paid_amount: string
+  remaining_balance: string
+  status: string
+  payments: InvoicePayment[]
+}
+
+export interface InvoiceReconcileResponse {
+  success: boolean
+  message: string
+  invoice: Invoice
+  payment: InvoicePayment
+  stellar_expert_url: string
+}
+
+export interface ReconciliationSummary {
+  total_invoiced: string
+  total_collected: string
+  total_outstanding: string
+  total_invoices_count: number
+  pending_invoices_count: number
+  partially_paid_invoices_count: number
+  paid_invoices_count: number
+  recent_payments: InvoicePayment[]
 }
 
 // ---------------------------------------------------------------------------
@@ -206,6 +278,74 @@ export interface ExecutePayrollRunRequest {
   transaction_hash: string
   soroban_batch_id?: number | null
   executed_by_wallet: string
+}
+
+export type Frequency = "DAILY" | "WEEKLY" | "BIWEEKLY" | "MONTHLY" | (string & {})
+
+export interface PayrollScheduleRecipient {
+  id: number
+  recipient: number
+  recipient_details?: Recipient
+  amount: string
+  created_at?: string
+  updated_at?: string
+}
+
+export interface PayrollScheduleRecipientInput {
+  recipient_id: number
+  amount: string
+}
+
+export interface PayrollSchedule {
+  id: number
+  title: string
+  frequency: Frequency
+  start_date: string
+  next_run_date: string
+  end_date: string | null
+  token_symbol: string
+  token_address: string
+  memo_template: string
+  is_active: boolean
+  auto_generate_batches: boolean
+  last_run_at: string | null
+  total_amount: string
+  recipient_count: number
+  recipients: PayrollScheduleRecipient[]
+  upcoming_cycles: string[]
+  created_at: string
+  updated_at: string
+}
+
+export interface PayrollScheduleRequest {
+  title: string
+  frequency?: Frequency
+  start_date?: string
+  next_run_date?: string
+  end_date?: string | null
+  token_symbol?: string
+  token_address?: string
+  memo_template?: string
+  is_active?: boolean
+  auto_generate_batches?: boolean
+  recipients_input?: PayrollScheduleRecipientInput[]
+}
+
+export type PayrollSchedulePartialRequest = Partial<PayrollScheduleRequest>
+
+export interface PayrollScheduleGenerateBatchRequest {
+  run_date?: string
+  force?: boolean
+}
+
+export interface UpcomingPayrollCycle {
+  run_date: string
+  batch_id: number | null
+}
+
+export interface UpcomingCyclesResponse {
+  schedule_id: number
+  upcoming_cycles: (string | UpcomingPayrollCycle)[]
 }
 
 // ---------------------------------------------------------------------------

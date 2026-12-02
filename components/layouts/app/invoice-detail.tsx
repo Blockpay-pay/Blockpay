@@ -8,7 +8,12 @@ import { AppInput } from "@/components/reuseables/app-input"
 import { AppModal } from "@/components/reuseables/app-modal"
 import { Text } from "@/components/reuseables/text"
 import { InvoiceDocument } from "@/components/layouts/app/invoice-document"
-import { useDeleteInvoice, useInvoice, usePayInvoice } from "@/lib/api/hooks"
+import {
+  useDeleteInvoice,
+  useInvoice,
+  useInvoicePayments,
+  useReconcileInvoice,
+} from "@/lib/api/hooks"
 
 interface InvoiceDetailProps {
   id: string
@@ -16,9 +21,12 @@ interface InvoiceDetailProps {
 
 function InvoiceDetail({ id }: InvoiceDetailProps) {
   const { data: invoice, isLoading, isError } = useInvoice(id)
-  const payInvoice = usePayInvoice(id)
+  const { data: paymentData } = useInvoicePayments(id)
+  const reconcileInvoice = useReconcileInvoice(id)
   const deleteInvoice = useDeleteInvoice()
   const [txHash, setTxHash] = React.useState("")
+  const [paymentAmount, setPaymentAmount] = React.useState("")
+  const [payerWallet, setPayerWallet] = React.useState("")
 
   if (isLoading) {
     return (
@@ -36,9 +44,15 @@ function InvoiceDetail({ id }: InvoiceDetailProps) {
     )
   }
 
-  function handleMarkPaid() {
-    if (!txHash.trim()) return
-    payInvoice.mutate({ transaction_hash: txHash })
+  function handleReconcilePayment() {
+    if (!txHash.trim() || !paymentAmount.trim() || !payerWallet.trim()) return
+    reconcileInvoice.mutate({
+      invoice: Number(id),
+      tx_hash: txHash,
+      amount: paymentAmount,
+      payer_wallet: payerWallet,
+      recipient_wallet: invoice.recipient_wallet,
+    })
   }
 
   const isPaid = invoice.status === "PAID"
@@ -64,21 +78,37 @@ function InvoiceDetail({ id }: InvoiceDetailProps) {
               description="Record the Stellar transaction hash that settled this invoice."
               footer={
                 <AppButton
-                  disabled={!txHash.trim() || payInvoice.isPending}
-                  onClick={handleMarkPaid}
+                  disabled={!txHash.trim() || !paymentAmount.trim() || !payerWallet.trim() || reconcileInvoice.isPending}
+                  onClick={handleReconcilePayment}
                   className="bg-app-black hover:bg-app-black/90"
                 >
-                  {payInvoice.isPending ? "Saving..." : "Confirm payment"}
+                  {reconcileInvoice.isPending ? "Reconciling..." : "Confirm payment"}
                 </AppButton>
               }
             >
-              <AppInput
-                label="Transaction hash"
-                name="transaction-hash"
-                value={txHash}
-                onValueChange={setTxHash}
-                placeholder="Stellar transaction hash"
-              />
+              <div className="flex flex-col gap-3">
+                <AppInput
+                  label="Transaction hash"
+                  name="transaction-hash"
+                  value={txHash}
+                  onValueChange={setTxHash}
+                  placeholder="Stellar transaction hash"
+                />
+                <AppInput
+                  label="Payment amount (USDC)"
+                  name="payment-amount"
+                  value={paymentAmount}
+                  onValueChange={setPaymentAmount}
+                  placeholder="1500.00"
+                />
+                <AppInput
+                  label="Payer wallet"
+                  name="payer-wallet"
+                  value={payerWallet}
+                  onValueChange={setPayerWallet}
+                  placeholder="G..."
+                />
+              </div>
             </AppModal>
           )}
           <AppModal
@@ -127,6 +157,18 @@ function InvoiceDetail({ id }: InvoiceDetailProps) {
             <div className="flex justify-between">
               <dt className="text-app-grey-light">Updated</dt>
               <dd className="text-app-dark-purple">{invoice.updated_at}</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-app-grey-light">Paid amount</dt>
+              <dd className="text-app-dark-purple">{invoice.paid_amount} USDC</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-app-grey-light">Remaining balance</dt>
+              <dd className="text-app-dark-purple">{invoice.remaining_balance} USDC</dd>
+            </div>
+            <div className="flex justify-between">
+              <dt className="text-app-grey-light">Recorded payments</dt>
+              <dd className="text-app-dark-purple">{paymentData?.payments.length ?? invoice.payments?.length ?? 0}</dd>
             </div>
             {invoice.transaction_hash && (
               <div className="flex justify-between">
